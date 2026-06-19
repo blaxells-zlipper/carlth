@@ -1,0 +1,27 @@
+package com.tecsup.autocareparking.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val md_theme_light_primary = Color(0xFF003D9B)
+val md_theme_light_onPrimary = Color(0xFFFFFFFF)
+val md_theme_light_primaryContainer = Color(0xFF0052CC)
+val md_theme_light_onPrimaryContainer = Color(0xFFC4D2FF)
+val md_theme_light_secondary = Color(0xFF505F76)
+val md_theme_light_onSecondary = Color(0xFFFFFFFF)
+val md_theme_light_secondaryContainer = Color(0xFFD0E1FB)
+val md_theme_light_onSecondaryContainer = Color(0xFF54647A)
+val md_theme_light_tertiary = Color(0xFF7B2600)
+val md_theme_light_onTertiary = Color(0xFFFFFFFF)
+val md_theme_light_tertiaryContainer = Color(0xFFA33500)
+val md_theme_light_onTertiaryContainer = Color(0xFFFFC6B2)
+val md_theme_light_error = Color(0xFFBA1A1A)
+val md_theme_light_onError = Color(0xFFFFFFFF)
+val md_theme_light_errorContainer = Color(0xFFFFDAD6)
+val md_theme_light_onErrorContainer = Color(0xFF93000A)
+val md_theme_light_background = Color(0xFFF9F9FF)
+val md_theme_light_onBackground = Color(0xFF111C2D)
+val md_theme_light_surface = Color(0xFFF9F9FF)
+val md_theme_light_onSurface = Color(0xFF111C2D)
+val md_theme_light_surfaceVariant = Color(0xFFD8E3FB)
+val md_theme_light_onSurfaceVariant = Color(0xFF434654)
+val md_theme_light_outline = Color(0xFF737685)

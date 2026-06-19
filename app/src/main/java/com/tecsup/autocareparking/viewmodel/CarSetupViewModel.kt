@@ -1,0 +1,32 @@
+package com.tecsup.autocareparking.viewmodel
+
+import androidx.lifecycle.ViewModel
+import com.tecsup.autocareparking.data.repository.AutoRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+data class CarSetupUiState(
+    val carModel: String = "",
+    val errorMessage: String? = null
+)
+
+class CarSetupViewModel(
+    private val repository: AutoRepository
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(CarSetupUiState(repository.getCarModel()))
+    val uiState: StateFlow<CarSetupUiState> = _uiState.asStateFlow()
+
+    fun onCarModelChange(value: String) = _uiState.update { it.copy(carModel = value, errorMessage = null) }
+
+    fun save(onSaved: () -> Unit) {
+        val model = _uiState.value.carModel.trim()
+        if (model.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Ingresa el modelo del auto") }
+            return
+        }
+        repository.saveCarModel(model)
+        onSaved()
+    }
+}
