@@ -1,48 +1,42 @@
 package com.tecsup.autocareparking.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
-private val LightColors = lightColorScheme(
-    primary = md_theme_light_primary,
-    onPrimary = md_theme_light_onPrimary,
-    primaryContainer = md_theme_light_primaryContainer,
-    onPrimaryContainer = md_theme_light_onPrimaryContainer,
-    secondary = md_theme_light_secondary,
-    onSecondary = md_theme_light_onSecondary,
-    secondaryContainer = md_theme_light_secondaryContainer,
-    onSecondaryContainer = md_theme_light_onSecondaryContainer,
-    tertiary = md_theme_light_tertiary,
-    onTertiary = md_theme_light_onTertiary,
-    tertiaryContainer = md_theme_light_tertiaryContainer,
-    onTertiaryContainer = md_theme_light_onTertiaryContainer,
-    error = md_theme_light_error,
-    errorContainer = md_theme_light_errorContainer,
-    onError = md_theme_light_onError,
-    onErrorContainer = md_theme_light_onErrorContainer,
-    background = md_theme_light_background,
-    onBackground = md_theme_light_onBackground,
-    surface = md_theme_light_surface,
-    onSurface = md_theme_light_onSurface,
-    surfaceVariant = md_theme_light_surfaceVariant,
-    onSurfaceVariant = md_theme_light_onSurfaceVariant,
-    outline = md_theme_light_outline
+private val ObsidianColors = darkColorScheme(
+    primary = md_theme_obsidian_primary,
+    onPrimary = md_theme_obsidian_onPrimary,
+    primaryContainer = md_theme_obsidian_primaryContainer,
+    onPrimaryContainer = md_theme_obsidian_onPrimaryContainer,
+    secondary = md_theme_obsidian_secondary,
+    onSecondary = md_theme_obsidian_onSecondary,
+    secondaryContainer = md_theme_obsidian_secondaryContainer,
+    onSecondaryContainer = md_theme_obsidian_onSecondaryContainer,
+    tertiary = md_theme_obsidian_tertiary,
+    onTertiary = md_theme_obsidian_onTertiary,
+    tertiaryContainer = md_theme_obsidian_tertiaryContainer,
+    onTertiaryContainer = md_theme_obsidian_onTertiaryContainer,
+    error = md_theme_obsidian_error,
+    errorContainer = md_theme_obsidian_errorContainer,
+    onError = md_theme_obsidian_onError,
+    onErrorContainer = md_theme_obsidian_onErrorContainer,
+    background = md_theme_obsidian_background,
+    onBackground = md_theme_obsidian_onBackground,
+    surface = md_theme_obsidian_surface,
+    onSurface = md_theme_obsidian_onSurface,
+    surfaceVariant = md_theme_obsidian_surfaceVariant,
+    onSurfaceVariant = md_theme_obsidian_onSurfaceVariant,
+    outline = md_theme_obsidian_outline
 )
 
 @Composable
 fun AutoCareTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Forcing LightColors based on Stitch design for consistency, 
-    // but ideally we'd add a dark theme variant later.
-    val colorScheme = LightColors
-
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = MaterialTheme.typography,
+        colorScheme = ObsidianColors,
+        typography = Typography, // Uses Typography from Type.kt
         content = content
     )
 }

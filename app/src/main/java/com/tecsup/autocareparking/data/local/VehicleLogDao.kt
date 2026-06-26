@@ -19,6 +19,12 @@ interface VehicleLogDao {
     @Query("SELECT COUNT(*) FROM vehicle_logs")
     suspend fun countLogs(): Int
 
+    @Query("SELECT * FROM vehicle_logs ORDER BY createdAt DESC")
+    suspend fun getAllLogs(): List<VehicleLogEntity>
+
+    @Query("DELETE FROM vehicle_logs")
+    suspend fun deleteAll()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(log: VehicleLogEntity): Long
 

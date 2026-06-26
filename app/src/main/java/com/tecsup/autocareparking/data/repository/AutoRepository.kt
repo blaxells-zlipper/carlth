@@ -1,28 +1,36 @@
 package com.tecsup.autocareparking.data.repository
 
 import android.content.SharedPreferences
-import com.tecsup.autocareparking.data.local.LOG_CLEANING
-import com.tecsup.autocareparking.data.local.LOG_FUEL
-import com.tecsup.autocareparking.data.local.LOG_MAINTENANCE
-import com.tecsup.autocareparking.data.local.LOG_PARTS
-import com.tecsup.autocareparking.data.local.LOG_PARKING
+import com.tecsup.autocareparking.data.cloud.CloudChatMessage
+import com.tecsup.autocareparking.data.cloud.CloudSnapshot
+import com.tecsup.autocareparking.data.cloud.CloudSyncService
+import com.tecsup.autocareparking.data.cloud.toCloudModel
+import com.tecsup.autocareparking.data.cloud.toEntity
 import com.tecsup.autocareparking.data.local.VehicleLogDao
 import com.tecsup.autocareparking.data.local.VehicleLogEntity
 import com.tecsup.autocareparking.data.local.WeatherCacheDao
 import com.tecsup.autocareparking.data.local.WeatherCacheEntity
 import com.tecsup.autocareparking.data.remote.WeatherApiService
+import com.tecsup.autocareparking.data.session.FirebaseSessionManager
+import com.tecsup.autocareparking.data.session.UserSessionState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
 
 class AutoRepository(
     private val vehicleLogDao: VehicleLogDao,
     private val weatherCacheDao: WeatherCacheDao,
     private val weatherApiService: WeatherApiService,
-    private val preferences: SharedPreferences
+    private val preferences: SharedPreferences,
+    private val sessionManager: FirebaseSessionManager,
+    private val cloudSyncService: CloudSyncService
 ) {
     private val carModelFlow = MutableStateFlow(getCarModel())
+
+    val sessionState: Flow<UserSessionState> = sessionManager.sessionState
 
     fun observeLogs(): Flow<List<VehicleLogEntity>> = vehicleLogDao.observeLogs()
 
@@ -32,96 +40,91 @@ class AutoRepository(
 
     fun observeCarModel(): StateFlow<String> = carModelFlow.asStateFlow()
 
+    fun googleSignInIntent() = sessionManager.googleSignInIntent()
+
+    suspend fun signInWithEmail(email: String, password: String) = sessionManager.signInWithEmail(email, password)
+
+    suspend fun registerWithEmail(displayName: String, email: String, password: String) =
+        sessionManager.registerWithEmail(displayName, email, password)
+
+    suspend fun signInWithGoogleIntent(data: android.content.Intent?) = sessionManager.signInWithGoogleIntent(data)
+
+    suspend fun signOut(): Result<Unit> {
+        val result = sessionManager.signOut()
+        clearLocalData()
+        return result
+    }
+
+    suspend fun getLogsOnce(): List<VehicleLogEntity> = vehicleLogDao.getAllLogs()
+
+    suspend fun getLastWeatherOnce(): WeatherCacheEntity? = weatherCacheDao.getLastWeather()
+
     fun getCarModel(): String = preferences.getString(KEY_CAR_MODEL, "").orEmpty()
 
-    fun saveCarModel(model: String) {
+    fun getChatMessages(): List<CloudChatMessage> {
+        val raw = preferences.getString(KEY_CHAT_MESSAGES, "[]").orEmpty()
+        return runCatching {
+            val array = JSONArray(raw)
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                CloudChatMessage(
+                    text = item.optString("text"),
+                    isUser = item.optBoolean("isUser"),
+                    createdAt = item.optLong("createdAt", System.currentTimeMillis())
+                )
+            }.filter { it.text.isNotBlank() }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun saveChatMessages(messages: List<CloudChatMessage>) {
+        saveChatMessagesLocally(messages)
+        pushSnapshotIfAuthenticated()
+    }
+
+    suspend fun saveCarModel(model: String) {
         val cleanModel = model.trim()
         preferences.edit().putString(KEY_CAR_MODEL, cleanModel).apply()
         carModelFlow.value = cleanModel
+        pushSnapshotIfAuthenticated()
     }
 
-    suspend fun seedInitialDataIfNeeded() {
-        if (weatherCacheDao.countWeather() == 0) {
-            weatherCacheDao.upsert(
-                WeatherCacheEntity(
-                    placeName = "Lima",
-                    latitude = -12.0464,
-                    longitude = -77.0428,
-                    temperature = 22.0,
-                    windSpeed = 12.0,
-                    precipitation = 0.0
-                )
-            )
+    suspend fun clearLocalData() {
+        vehicleLogDao.deleteAll()
+        weatherCacheDao.deleteAll()
+        preferences.edit()
+            .putString(KEY_CAR_MODEL, "")
+            .putString(KEY_CHAT_MESSAGES, "[]")
+            .apply()
+        carModelFlow.value = ""
+    }
+
+    suspend fun loadAccountSnapshotOrStartEmpty() {
+        val uid = sessionManager.currentUid() ?: return
+        val remote = cloudSyncService.loadSnapshot(uid)
+        clearLocalData()
+        if (remote == null || remote.isEmpty()) {
+            pushSnapshotIfAuthenticated()
+            return
         }
-
-        if (vehicleLogDao.countLogs() > 0) return
-
-        vehicleLogDao.insertAll(
-            listOf(
-                VehicleLogEntity(
-                    title = "Cambio de aceite",
-                    type = LOG_MAINTENANCE,
-                    description = "Servicio base: aceite, filtro y revision general.",
-                    cost = 180.0,
-                    odometerKm = 42000,
-                    date = "2026-06-12",
-                    locationName = "Taller de confianza",
-                    maintenanceEveryKm = 5000,
-                    nextMaintenanceKm = 47000
-                ),
-                VehicleLogEntity(
-                    title = "Tanque lleno",
-                    type = LOG_FUEL,
-                    description = "Registro de combustible para seguimiento mensual.",
-                    cost = 165.5,
-                    odometerKm = 42120,
-                    date = "2026-06-12",
-                    locationName = "Grifo cercano"
-                ),
-                VehicleLogEntity(
-                    title = "Lavado completo",
-                    type = LOG_CLEANING,
-                    description = "Lavado exterior e interior.",
-                    cost = 35.0,
-                    odometerKm = 42150,
-                    date = "2026-06-12",
-                    locationName = "Car wash"
-                ),
-                VehicleLogEntity(
-                    title = "Pastillas de freno",
-                    type = LOG_PARTS,
-                    description = "Compra de repuesto para mantenimiento preventivo.",
-                    cost = 120.0,
-                    odometerKm = 42155,
-                    date = "2026-06-12",
-                    locationName = "Tienda de repuestos"
-                ),
-                VehicleLogEntity(
-                    title = "Parking Tecsup",
-                    type = LOG_PARKING,
-                    description = "Ubicacion guardada para mapa offline y ruta online.",
-                    cost = 0.0,
-                    odometerKm = 42160,
-                    date = "2026-06-12",
-                    locationName = "Estacionamiento principal",
-                    latitude = -12.0453,
-                    longitude = -77.0311
-                )
-            )
-        )
+        applySnapshot(remote)
     }
+
+    suspend fun seedInitialDataIfNeeded() = Unit
 
     suspend fun saveLog(log: VehicleLogEntity): Long {
-        return if (log.id == 0L) {
+        val savedId = if (log.id == 0L) {
             vehicleLogDao.insert(log)
         } else {
             vehicleLogDao.update(log)
             log.id
         }
+        pushSnapshotIfAuthenticated()
+        return savedId
     }
 
     suspend fun deleteLog(log: VehicleLogEntity) {
         vehicleLogDao.delete(log)
+        pushSnapshotIfAuthenticated()
     }
 
     suspend fun fetchWeather(placeName: String, latitude: Double, longitude: Double): Result<WeatherCacheEntity> {
@@ -134,11 +137,67 @@ class AutoRepository(
                 temperature = response.current.temperature,
                 windSpeed = response.current.windSpeed,
                 precipitation = response.current.precipitation
-            ).also { weatherCacheDao.upsert(it) }
+            ).also {
+                weatherCacheDao.upsert(it)
+                pushSnapshotIfAuthenticated()
+            }
         }
+    }
+
+    suspend fun syncCloudSnapshot() {
+        pushSnapshotIfAuthenticated()
+    }
+
+    private suspend fun pushSnapshotIfAuthenticated() {
+        val uid = sessionManager.currentUid() ?: return
+        if (!cloudSyncService.isAvailable) return
+        val snapshot = buildLocalSnapshot()
+        runCatching {
+            cloudSyncService.saveSnapshot(uid, snapshot)
+        }
+    }
+
+    private suspend fun applySnapshot(snapshot: CloudSnapshot) {
+        preferences.edit().putString(KEY_CAR_MODEL, snapshot.carModel).apply()
+        carModelFlow.value = snapshot.carModel
+        vehicleLogDao.deleteAll()
+        weatherCacheDao.deleteAll()
+        saveChatMessagesLocally(snapshot.chatMessages)
+        if (snapshot.logs.isNotEmpty()) {
+            vehicleLogDao.insertAll(snapshot.logs.map { it.toEntity() })
+        }
+        snapshot.weather?.let { weatherCacheDao.upsert(it.toEntity()) }
+    }
+
+    private suspend fun buildLocalSnapshot(): CloudSnapshot {
+        return CloudSnapshot(
+            carModel = getCarModel(),
+            logs = getLogsOnce().map { it.toCloudModel() },
+            weather = getLastWeatherOnce()?.toCloudModel(),
+            chatMessages = getChatMessages()
+        )
+    }
+
+    private fun CloudSnapshot.isEmpty(): Boolean {
+        return carModel.isBlank() && logs.isEmpty() && weather == null && chatMessages.isEmpty()
+    }
+
+    private fun saveChatMessagesLocally(messages: List<CloudChatMessage>) {
+        val array = JSONArray()
+        messages.takeLast(MAX_CHAT_MESSAGES).forEach { message ->
+            array.put(
+                JSONObject()
+                    .put("text", message.text)
+                    .put("isUser", message.isUser)
+                    .put("createdAt", message.createdAt)
+            )
+        }
+        preferences.edit().putString(KEY_CHAT_MESSAGES, array.toString()).apply()
     }
 
     private companion object {
         const val KEY_CAR_MODEL = "car_model"
+        const val KEY_CHAT_MESSAGES = "chat_messages"
+        const val MAX_CHAT_MESSAGES = 40
     }
 }

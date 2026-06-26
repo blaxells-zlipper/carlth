@@ -1,15 +1,17 @@
 package com.tecsup.autocareparking.viewmodel
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tecsup.autocareparking.data.local.LOG_CLEANING
 import com.tecsup.autocareparking.data.local.LOG_FUEL
 import com.tecsup.autocareparking.data.local.LOG_MAINTENANCE
-import com.tecsup.autocareparking.data.local.LOG_PARKING
 import com.tecsup.autocareparking.data.local.LOG_PARTS
+import com.tecsup.autocareparking.data.local.LOG_PARKING
 import com.tecsup.autocareparking.data.local.VehicleLogEntity
 import com.tecsup.autocareparking.data.local.WeatherCacheEntity
 import com.tecsup.autocareparking.data.repository.AutoRepository
+import com.tecsup.autocareparking.data.session.UserSessionState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,7 +28,8 @@ data class HomeUiState(
     val partsSpent: Double = 0.0,
     val parkingSpent: Double = 0.0,
     val nextMaintenanceKm: Int? = null,
-    val lastWeather: WeatherCacheEntity? = null
+    val lastWeather: WeatherCacheEntity? = null,
+    val session: UserSessionState = UserSessionState()
 )
 
 class HomeViewModel(
@@ -35,8 +38,9 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeLogs(),
         repository.observeLastWeather(),
-        repository.observeCarModel()
-    ) { logs, weather, carModel ->
+        repository.observeCarModel(),
+        repository.sessionState
+    ) { logs, weather, carModel, session ->
         val maintenanceLogs = logs.filter { it.type == LOG_MAINTENANCE && it.nextMaintenanceKm > 0 }
         HomeUiState(
             carModel = carModel,
@@ -48,7 +52,8 @@ class HomeViewModel(
             partsSpent = logs.filter { it.type == LOG_PARTS }.sumOf { it.cost },
             parkingSpent = logs.filter { it.type == LOG_PARKING }.sumOf { it.cost },
             nextMaintenanceKm = maintenanceLogs.minOfOrNull { it.nextMaintenanceKm },
-            lastWeather = weather
+            lastWeather = weather,
+            session = session
         )
     }.stateIn(
         scope = viewModelScope,
@@ -56,13 +61,21 @@ class HomeViewModel(
         initialValue = HomeUiState(carModel = repository.getCarModel())
     )
 
-    init {
-        viewModelScope.launch {
-            repository.seedInitialDataIfNeeded()
-        }
+    suspend fun saveCarModel(model: String) {
+        repository.saveCarModel(model)
     }
 
-    fun logout() {
-        repository.saveCarModel("")
+    fun googleSignInIntent(): Intent? = repository.googleSignInIntent()
+
+    suspend fun signInWithEmail(email: String, password: String) = repository.signInWithEmail(email, password)
+
+    suspend fun registerWithEmail(displayName: String, email: String, password: String) =
+        repository.registerWithEmail(displayName, email, password)
+
+    suspend fun signInWithGoogleIntent(data: Intent?) = repository.signInWithGoogleIntent(data)
+
+    suspend fun logout() {
+        repository.signOut()
     }
+
 }

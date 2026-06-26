@@ -1,11 +1,13 @@
 package com.tecsup.autocareparking.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.tecsup.autocareparking.data.repository.AutoRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class CarSetupUiState(
     val carModel: String = "",
@@ -26,7 +28,16 @@ class CarSetupViewModel(
             _uiState.update { it.copy(errorMessage = "Ingresa el modelo del auto") }
             return
         }
-        repository.saveCarModel(model)
-        onSaved()
+        viewModelScope.launch {
+            runCatching {
+                repository.saveCarModel(model)
+            }.onSuccess {
+                onSaved()
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(errorMessage = error.message ?: "No se pudo guardar el modelo del auto")
+                }
+            }
+        }
     }
 }

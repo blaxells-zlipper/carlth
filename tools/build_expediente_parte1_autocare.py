@@ -353,7 +353,30 @@ def build_doc():
         [1900, 7460],
     )
 
-    doc.add_heading("4. Cumplimiento de la rubrica Parte 1", level=1)
+    doc.add_heading("4. Requerimientos funcionales", level=1)
+    add_bullets(
+        doc,
+        [
+            "RF01: El sistema debe solicitar y registrar el modelo del vehiculo la primera vez que el usuario ingresa a la aplicacion.",
+            "RF02: El sistema debe permitir al usuario editar el modelo del vehiculo desde la pantalla de inicio.",
+            "RF03: El sistema debe permitir al usuario cerrar sesion (eliminar el modelo del vehiculo) solicitando confirmacion previa mediante un cuadro de dialogo.",
+            "RF04: El sistema debe calcular y mostrar en la pantalla de inicio un resumen financiero: el gasto total acumulado y los subtotales divididos por categoria.",
+            "RF05: El sistema debe permitir crear, visualizar, editar y eliminar (CRUD) registros asociados al vehiculo.",
+            "RF06: El sistema debe permitir clasificar cada registro en una de las categorias obligatorias: Combustible, Mantenimiento, Limpieza, Partes o Parking.",
+            "RF07: El sistema debe permitir al usuario filtrar la lista de gastos visualizados estableciendo un rango de fechas (Desde/Hasta) y seleccionando una categoria especifica.",
+            "RF08: El sistema debe permitir guardar de forma opcional las coordenadas (latitud y longitud) al momento de registrar un gasto de tipo Parking.",
+            "RF09: El sistema debe permitir registrar el kilometraje actual, el intervalo de mantenimiento y el proximo kilometraje de mantenimiento cuando se selecciona la categoria Mantenimiento.",
+            "RF10: El sistema debe exportar los datos de un proximo mantenimiento como un evento programado hacia la aplicacion de Calendario nativa del dispositivo.",
+            "RF11: El sistema debe extraer y mostrar en la pantalla de inicio el dato del proximo mantenimiento mas cercano a realizar.",
+            "RF12: El sistema debe consumir una API publica (Open-Meteo) para obtener la temperatura, velocidad del viento y nivel de precipitacion actual.",
+            "RF13: El sistema debe almacenar (cachear) localmente el ultimo reporte del clima obtenido para mostrarlo cuando el dispositivo no cuente con conexion a internet (Modo Offline).",
+            "RF14: El sistema debe renderizar un mapa esquematico local (offline) que marque visualmente las ubicaciones de los garajes guardados y servicios cercanos precargados.",
+            "RF15: El sistema debe ser capaz de abrir la aplicacion de navegacion por defecto enviando como parametro las coordenadas de un servicio, un garaje, o una direccion.",
+            "RF16: El sistema debe contar con una interfaz de chat simulado que permita interactuar mediante texto en base al modelo del auto registrado inicialmente."
+        ],
+    )
+
+    doc.add_heading("5. Cumplimiento de la rubrica Parte 1", level=1)
     add_table(
         doc,
         ["Requisito", "Como se cumple", "Evidencia tecnica"],
@@ -370,7 +393,7 @@ def build_doc():
         LIGHT_BLUE,
     )
 
-    doc.add_heading("5. Arquitectura MVVM", level=1)
+    doc.add_heading("6. Arquitectura MVVM", level=1)
     add_paragraph(
         doc,
         "La vista no accede directamente a Room ni a Retrofit. Cada Composable observa un StateFlow con collectAsState(). "
@@ -390,7 +413,7 @@ def build_doc():
         [1700, 4200, 3460],
     )
 
-    doc.add_heading("6. Flujo de datos explicado", level=1)
+    doc.add_heading("7. Flujo de datos explicado", level=1)
     add_numbered(
         doc,
         [
@@ -404,7 +427,7 @@ def build_doc():
         ],
     )
 
-    doc.add_heading("7. Persistencia local con Room", level=1)
+    doc.add_heading("8. Persistencia local con Room", level=1)
     add_table(
         doc,
         ["Elemento", "Descripcion"],
@@ -426,7 +449,7 @@ def build_doc():
         ],
     )
 
-    doc.add_heading("8. Consumo de API con Retrofit", level=1)
+    doc.add_heading("9. Consumo de API con Retrofit", level=1)
     add_paragraph(
         doc,
         "La pantalla Rutas consume la API publica Open-Meteo para obtener clima actual de Lima. "
@@ -445,7 +468,7 @@ def build_doc():
         [2200, 7160],
     )
 
-    doc.add_heading("9. Navegacion y pantallas", level=1)
+    doc.add_heading("10. Navegacion y pantallas", level=1)
     add_table(
         doc,
         ["Ruta", "Pantalla", "Tipo"],
@@ -462,7 +485,7 @@ def build_doc():
         LIGHT_BLUE,
     )
 
-    doc.add_heading("10. Offline y online", level=1)
+    doc.add_heading("11. Offline y online", level=1)
     add_table(
         doc,
         ["Modo", "Funciones"],
@@ -473,7 +496,7 @@ def build_doc():
         [1600, 7760],
     )
 
-    doc.add_heading("11. Sustentacion recomendada", level=1)
+    doc.add_heading("12. Sustentacion recomendada", level=1)
     add_bullets(
         doc,
         [
@@ -486,7 +509,7 @@ def build_doc():
         ],
     )
 
-    doc.add_heading("12. Comandos y entregables", level=1)
+    doc.add_heading("13. Comandos y entregables", level=1)
     add_table(
         doc,
         ["Elemento", "Detalle"],

@@ -6,14 +6,23 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -24,6 +33,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tecsup.autocareparking.data.repository.AutoRepository
+import com.tecsup.autocareparking.data.remote.OpenAiAssistantService
+import com.tecsup.autocareparking.data.session.UserSessionState
 import com.tecsup.autocareparking.ui.screens.AssistantScreen
 import com.tecsup.autocareparking.ui.screens.CarSetupScreen
 import com.tecsup.autocareparking.ui.screens.ExpensesScreen
@@ -64,19 +75,33 @@ private val hudItems = listOf(
 )
 
 @Composable
-fun AutoCareNavHost(repository: AutoRepository) {
+fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAssistantService) {
     val navController = rememberNavController()
+    val session by repository.sessionState.collectAsState(initial = UserSessionState())
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showHud = currentRoute in hudItems.map { it.route }
 
+    LaunchedEffect(session.uid) {
+        if (session.isAuthenticated) {
+            runCatching {
+                repository.loadAccountSnapshotOrStartEmpty()
+            }
+        }
+    }
+
     Scaffold(
         bottomBar = {
             if (showHud) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.shadow(16.dp)
+                ) {
                     hudItems.forEach { item ->
+                        val isSelected = backStackEntry?.destination.isTopLevelRoute(item.route)
                         NavigationBarItem(
-                            selected = backStackEntry?.destination.isTopLevelRoute(item.route),
+                            selected = isSelected,
                             onClick = {
                                 navController.navigate(item.route) {
                                     popUpTo(navController.graph.findStartDestination().id) {
@@ -87,7 +112,14 @@ fun AutoCareNavHost(repository: AutoRepository) {
                                 }
                             },
                             icon = item.icon,
-                            label = { Text(item.label) }
+                            label = { Text(item.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                 }
@@ -97,11 +129,15 @@ fun AutoCareNavHost(repository: AutoRepository) {
         NavHost(
             navController = navController,
             startDestination = if (repository.getCarModel().isBlank()) Routes.SETUP else Routes.HOME,
-            modifier = Modifier.padding(outerPadding)
+            modifier = Modifier.padding(outerPadding),
+            enterTransition = { androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally() },
+            exitTransition = { androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutHorizontally() },
+            popEnterTransition = { androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInHorizontally() },
+            popExitTransition = { androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutHorizontally() }
         ) {
             composable(Routes.SETUP) {
                 val viewModel: CarSetupViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService)
                 )
                 CarSetupScreen(
                     viewModel = viewModel,
@@ -116,25 +152,18 @@ fun AutoCareNavHost(repository: AutoRepository) {
 
             composable(Routes.HOME) {
                 val viewModel: HomeViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService)
                 )
                 HomeScreen(
                     viewModel = viewModel,
                     onOpenLog = { logId -> navController.navigate("detail/$logId") },
-                    onEditCar = { navController.navigate(Routes.SETUP) },
-                    onLogout = {
-                        viewModel.logout()
-                        navController.navigate(Routes.SETUP) {
-                            popUpTo(0) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
+                    onEditCar = { navController.navigate(Routes.SETUP) }
                 )
             }
 
             composable(Routes.EXPENSES) {
                 val viewModel: ExpensesViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService)
                 )
                 ExpensesScreen(
                     viewModel = viewModel,
@@ -145,14 +174,14 @@ fun AutoCareNavHost(repository: AutoRepository) {
 
             composable(Routes.ASSISTANT) {
                 val viewModel: AssistantViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService)
                 )
                 AssistantScreen(viewModel = viewModel)
             }
 
             composable(Routes.ROUTES) {
                 val viewModel: RoutesViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService)
                 )
                 RoutesScreen(viewModel = viewModel)
             }
@@ -164,7 +193,7 @@ fun AutoCareNavHost(repository: AutoRepository) {
                 val logId = entry.arguments?.getLong("logId") ?: 0L
                 val viewModel: LogDetailViewModel = viewModel(
                     key = "detail-$logId",
-                    factory = AutoViewModelFactory(repository, logId)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, logId)
                 )
                 LogDetailScreen(
                     viewModel = viewModel,
@@ -186,7 +215,7 @@ fun AutoCareNavHost(repository: AutoRepository) {
                 val logId = rawLogId.takeIf { it > 0 }
                 val viewModel: LogFormViewModel = viewModel(
                     key = "form-${logId ?: "new"}",
-                    factory = AutoViewModelFactory(repository, logId)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, logId)
                 )
                 LogFormScreen(
                     viewModel = viewModel,

@@ -1,6 +1,7 @@
 package com.tecsup.autocareparking.ui.screens
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,7 +35,7 @@ fun ExpensesScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Gastos", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                        Text("Gastos", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                         Text(
                             "Total filtrado: S/ ${money(uiState.totalSpent)}", 
                             style = MaterialTheme.typography.bodyMedium,
@@ -48,17 +49,17 @@ fun ExpensesScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateLog,
-                containerColor = MaterialTheme.colorScheme.tertiary, // Emerald accent logic
-                contentColor = MaterialTheme.colorScheme.onTertiary,
+                containerColor = MaterialTheme.colorScheme.primary, // Gold Orb
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = RoundedCornerShape(percent = 50),
                 modifier = Modifier.shadow(
-                    elevation = 8.dp, 
+                    elevation = 12.dp, 
                     shape = RoundedCornerShape(percent = 50),
-                    ambientColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f),
-                    spotColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                 )
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Agregar gasto")
+                Icon(Icons.Default.Add, contentDescription = "Añadir Gasto")
             }
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -67,31 +68,35 @@ fun ExpensesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(bottom = 80.dp), // Space for HUD
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                FilterCard(
-                    fromDate = uiState.fromDate,
-                    toDate = uiState.toDate,
-                    selectedType = uiState.selectedType,
-                    categoryTotals = uiState.categoryTotals,
-                    onFromDateChange = viewModel::onFromDateChange,
-                    onToDateChange = viewModel::onToDateChange,
-                    onTypeChange = viewModel::onTypeChange,
-                    onUseToday = viewModel::useTodayAsEndDate
-                )
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    FilterCard(
+                        fromDate = uiState.fromDate,
+                        toDate = uiState.toDate,
+                        selectedType = uiState.selectedType,
+                        categoryTotals = uiState.categoryTotals,
+                        onFromDateChange = viewModel::onFromDateChange,
+                        onToDateChange = viewModel::onToDateChange,
+                        onTypeChange = viewModel::onTypeChange,
+                        onUseToday = viewModel::useTodayAsEndDate
+                    )
+                }
             }
 
             if (uiState.logs.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text("No hay gastos para ese filtro.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("No se encontraron gastos.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
                 items(uiState.logs, key = { it.id }) { log ->
-                    VehicleLogCard(log = log, onOpen = { onOpenLog(log.id) })
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        VehicleLogCard(log = log, onOpen = { onOpenLog(log.id) })
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
@@ -113,11 +118,7 @@ private fun FilterCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 4.dp, 
-                shape = RoundedCornerShape(16.dp),
-                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
-            ),
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -130,7 +131,11 @@ private fun FilterCard(
                     placeholder = { Text("YYYY-MM-DD") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
                 OutlinedTextField(
                     value = toDate,
@@ -139,7 +144,11 @@ private fun FilterCard(
                     placeholder = { Text("YYYY-MM-DD") },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
             }
             
@@ -154,10 +163,10 @@ private fun FilterCard(
             ) {
                 Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Usar hasta hoy")
+                Text("Usar Hoy")
             }
             
-            Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+            Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -187,13 +196,13 @@ private fun FilterCard(
                 }
             }
             
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Totales por Categoría", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Resumen por Categoría", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     ExpensesViewModel.categories.forEach { type ->
                         Column {
                             Text(type, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("S/ ${money(categoryTotals[type] ?: 0.0)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text("S/ ${money(categoryTotals[type] ?: 0.0)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

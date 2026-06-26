@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun localValue(name: String, fallback: String = ""): String {
+    return (providers.gradleProperty(name).orNull ?: localProperties.getProperty(name) ?: fallback).trim()
 }
 
 android {
@@ -40,6 +53,12 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "OPENAI_API_KEY", "\"${localValue("OPENAI_API_KEY")}\"")
+        buildConfigField("String", "OPENAI_MODEL", "\"${localValue("OPENAI_MODEL", "gpt-5-nano")}\"")
     }
 }
 
@@ -58,9 +77,15 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.play.services.auth)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation(libs.okhttp.logging)
+    implementation(libs.osmdroid.android)
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)

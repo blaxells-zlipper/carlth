@@ -2,10 +2,12 @@ package com.tecsup.autocareparking.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.tecsup.autocareparking.data.remote.OpenAiAssistantService
 import com.tecsup.autocareparking.data.repository.AutoRepository
 
 class AutoViewModelFactory(
     private val repository: AutoRepository,
+    private val openAiAssistantService: OpenAiAssistantService,
     private val logId: Long? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
@@ -20,7 +22,7 @@ class AutoViewModelFactory(
             }
 
             modelClass.isAssignableFrom(AssistantViewModel::class.java) -> {
-                AssistantViewModel(repository) as T
+                AssistantViewModel(repository, openAiAssistantService) as T
             }
 
             modelClass.isAssignableFrom(RoutesViewModel::class.java) -> {

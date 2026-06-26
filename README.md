@@ -34,6 +34,22 @@ AutoCare Parking permite registrar gastos de combustible, mantenimientos, limpie
 - Online: Open-Meteo actualiza el clima.
 - Online: la ruta se abre con un Intent de navegacion usando destino o coordenadas guardadas.
 
+## Produccion y configuracion
+
+- Firebase queda activo cuando completes `app/src/main/res/values/credentials.xml` con:
+  - `firebase_api_key`
+  - `firebase_app_id`
+  - `firebase_project_id`
+  - `firebase_sender_id`
+  - `firebase_storage_bucket`
+  - `firebase_web_client_id`
+- OpenAI queda activo cuando agregues `OPENAI_API_KEY` en `local.properties`.
+- `OPENAI_MODEL` es opcional en `local.properties`; por defecto usa `gpt-5.5`.
+- Si Firebase no esta configurado, la app sigue funcionando en modo local.
+- Los mapas usan OpenStreetMap / osmdroid, sin costo de Google Maps.
+- Los datos siguen guardandose localmente en Room; cuando hay sesion Firebase, se sincronizan con Firestore.
+- La sesion se mantiene en el dispositivo por FirebaseAuth, asi que no dependes de volver a iniciar sesion cada vez.
+
 ## MVVM en 3 lineas
 
 La vista dispara eventos como guardar, eliminar, actualizar clima o abrir rutas. El ViewModel actualiza su `UiState` y llama al Repository. El Repository decide si consulta Room o Retrofit y devuelve datos que recomponen automaticamente la UI al cambiar el `StateFlow`.
