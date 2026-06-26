@@ -31,7 +31,7 @@ private val ObsidianColors = darkColorScheme(
 )
 
 @Composable
-fun AutoCareTheme(
+fun CarlthTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(

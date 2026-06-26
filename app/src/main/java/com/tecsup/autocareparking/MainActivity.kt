@@ -4,20 +4,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import org.osmdroid.config.Configuration
-import com.tecsup.autocareparking.ui.navigation.AutoCareNavHost
-import com.tecsup.autocareparking.ui.theme.AutoCareTheme
+import com.tecsup.autocareparking.ui.navigation.CarlthNavHost
+import com.tecsup.autocareparking.ui.theme.CarlthTheme
 
 class MainActivity : ComponentActivity() {
-    private val appContainer by lazy { AutoCareAppContainer(applicationContext) }
+    private val appContainer by lazy { CarlthAppContainer(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Configuration.getInstance().userAgentValue = packageName
         setContent {
-            AutoCareTheme {
-                AutoCareNavHost(
+            CarlthTheme {
+                CarlthNavHost(
                     repository = appContainer.autoRepository,
-                    openAiAssistantService = appContainer.openAiAssistantService
+                    openAiAssistantService = appContainer.openAiAssistantService,
+                    assistantReplyNotifier = appContainer.assistantReplyNotifier
                 )
             }
         }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -34,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tecsup.autocareparking.data.repository.AutoRepository
 import com.tecsup.autocareparking.data.remote.OpenAiAssistantService
+import com.tecsup.autocareparking.notifications.AssistantReplyNotifier
 import com.tecsup.autocareparking.data.session.UserSessionState
 import com.tecsup.autocareparking.ui.screens.AssistantScreen
 import com.tecsup.autocareparking.ui.screens.CarSetupScreen
@@ -75,7 +77,11 @@ private val hudItems = listOf(
 )
 
 @Composable
-fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAssistantService) {
+fun CarlthNavHost(
+    repository: AutoRepository,
+    openAiAssistantService: OpenAiAssistantService,
+    assistantReplyNotifier: AssistantReplyNotifier
+) {
     val navController = rememberNavController()
     val session by repository.sessionState.collectAsState(initial = UserSessionState())
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -137,7 +143,7 @@ fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAs
         ) {
             composable(Routes.SETUP) {
                 val viewModel: CarSetupViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository, openAiAssistantService)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier)
                 )
                 CarSetupScreen(
                     viewModel = viewModel,
@@ -152,7 +158,7 @@ fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAs
 
             composable(Routes.HOME) {
                 val viewModel: HomeViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository, openAiAssistantService)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier)
                 )
                 HomeScreen(
                     viewModel = viewModel,
@@ -163,7 +169,7 @@ fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAs
 
             composable(Routes.EXPENSES) {
                 val viewModel: ExpensesViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository, openAiAssistantService)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier)
                 )
                 ExpensesScreen(
                     viewModel = viewModel,
@@ -174,14 +180,14 @@ fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAs
 
             composable(Routes.ASSISTANT) {
                 val viewModel: AssistantViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository, openAiAssistantService)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier)
                 )
                 AssistantScreen(viewModel = viewModel)
             }
 
             composable(Routes.ROUTES) {
                 val viewModel: RoutesViewModel = viewModel(
-                    factory = AutoViewModelFactory(repository, openAiAssistantService)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier)
                 )
                 RoutesScreen(viewModel = viewModel)
             }
@@ -193,7 +199,7 @@ fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAs
                 val logId = entry.arguments?.getLong("logId") ?: 0L
                 val viewModel: LogDetailViewModel = viewModel(
                     key = "detail-$logId",
-                    factory = AutoViewModelFactory(repository, openAiAssistantService, logId)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier, logId)
                 )
                 LogDetailScreen(
                     viewModel = viewModel,
@@ -215,7 +221,7 @@ fun AutoCareNavHost(repository: AutoRepository, openAiAssistantService: OpenAiAs
                 val logId = rawLogId.takeIf { it > 0 }
                 val viewModel: LogFormViewModel = viewModel(
                     key = "form-${logId ?: "new"}",
-                    factory = AutoViewModelFactory(repository, openAiAssistantService, logId)
+                    factory = AutoViewModelFactory(repository, openAiAssistantService, assistantReplyNotifier, logId)
                 )
                 LogFormScreen(
                     viewModel = viewModel,

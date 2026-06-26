@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val carModel: String = "",
     val recentLogs: List<VehicleLogEntity> = emptyList(),
+    val lastRouteVisited: String = "",
     val totalSpent: Double = 0.0,
     val fuelSpent: Double = 0.0,
     val maintenanceSpent: Double = 0.0,
@@ -42,9 +43,11 @@ class HomeViewModel(
         repository.sessionState
     ) { logs, weather, carModel, session ->
         val maintenanceLogs = logs.filter { it.type == LOG_MAINTENANCE && it.nextMaintenanceKm > 0 }
+        val lastRouteVisited = logs.firstOrNull { it.locationName.isNotBlank() }?.locationName.orEmpty()
         HomeUiState(
             carModel = carModel,
             recentLogs = logs.take(4),
+            lastRouteVisited = lastRouteVisited.ifBlank { "Sin ruta" },
             totalSpent = logs.sumOf { it.cost },
             fuelSpent = logs.filter { it.type == LOG_FUEL }.sumOf { it.cost },
             maintenanceSpent = logs.filter { it.type == LOG_MAINTENANCE }.sumOf { it.cost },

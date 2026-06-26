@@ -8,8 +8,10 @@ import com.tecsup.autocareparking.data.remote.OpenAiAssistantService
 import com.tecsup.autocareparking.data.remote.RetrofitClient
 import com.tecsup.autocareparking.data.repository.AutoRepository
 import com.tecsup.autocareparking.data.session.FirebaseSessionManager
+import com.tecsup.autocareparking.notifications.AssistantNotificationManager
+import com.tecsup.autocareparking.notifications.AssistantReplyNotifier
 
-class AutoCareAppContainer(context: Context) {
+class CarlthAppContainer(context: Context) {
     private val preferences = context.getSharedPreferences("autocare_prefs", Context.MODE_PRIVATE)
 
     init {
@@ -32,6 +34,7 @@ class AutoCareAppContainer(context: Context) {
     )
 
     val openAiAssistantService = OpenAiAssistantService()
+    val assistantReplyNotifier: AssistantReplyNotifier = AssistantNotificationManager(context)
 
     private fun resetLegacyLocalDataOnce(context: Context) {
         if (preferences.getInt(KEY_EMPTY_START_VERSION, 0) >= EMPTY_START_VERSION) return

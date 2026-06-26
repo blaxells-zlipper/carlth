@@ -11,6 +11,7 @@ import com.tecsup.autocareparking.data.local.VehicleLogEntity
 import com.tecsup.autocareparking.data.local.WeatherCacheEntity
 import com.tecsup.autocareparking.data.remote.OpenAiAssistantService
 import com.tecsup.autocareparking.data.repository.AutoRepository
+import com.tecsup.autocareparking.notifications.AssistantReplyNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +35,8 @@ data class AssistantUiState(
 
 class AssistantViewModel(
     private val repository: AutoRepository,
-    private val openAiAssistantService: OpenAiAssistantService
+    private val openAiAssistantService: OpenAiAssistantService,
+    private val replyNotifier: AssistantReplyNotifier
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         AssistantUiState(
@@ -103,6 +105,7 @@ class AssistantViewModel(
                 )
             }
             persistMessages(_uiState.value.messages)
+            replyNotifier.notifyReply(answer)
         }
     }
 
@@ -113,7 +116,7 @@ class AssistantViewModel(
         val chatHistory = _uiState.value.messages.takeLast(8)
 
         return buildString {
-            appendLine("Eres el asistente virtual de AutoCare Parking.")
+            appendLine("Eres el asistente virtual de Carlth.")
             appendLine("Responde en espanol, breve y practico.")
             appendLine("Debes usar primero los datos guardados abajo. No preguntes el modelo del carro ni los gastos si ya estan en este contexto.")
             appendLine("Si no hay datos suficientes para una cifra exacta, estima usando los registros disponibles y aclara que es una estimacion.")
@@ -148,7 +151,7 @@ class AssistantViewModel(
     private fun initialMessages(currentModel: String): List<ChatMessage> {
         return listOf(
             ChatMessage(
-                text = "Hola. Puedo ayudarte con gastos, mantenimientos, clima, rutas y el uso de AutoCare Parking para $currentModel.",
+                text = "Hola. Puedo ayudarte con gastos, mantenimientos, clima, rutas y el uso de Carlth para $currentModel.",
                 isUser = false
             )
         )

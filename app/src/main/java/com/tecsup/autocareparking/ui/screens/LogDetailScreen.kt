@@ -197,7 +197,7 @@ private fun calendarIntent(log: VehicleLogEntity): Intent {
         data = CalendarContract.Events.CONTENT_URI
         putExtra(CalendarContract.Events.TITLE, "Mantenimiento: ${log.title}")
         putExtra(CalendarContract.Events.EVENT_LOCATION, log.locationName)
-        putExtra(CalendarContract.Events.DESCRIPTION, "Recordatorio AutoCare. Proximo kilometraje: ${log.nextMaintenanceKm} km.")
+        putExtra(CalendarContract.Events.DESCRIPTION, "Recordatorio Carlth. Proximo kilometraje: ${log.nextMaintenanceKm} km.")
         putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.timeInMillis)
         putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end.timeInMillis)
     }
